@@ -14,7 +14,8 @@ https://marketplace.mendix.com/link/component/170
 ## To publish the module to Appstore
 
 #### Step 1: Update the required properties
-1. `marketplace/release-notes`: (mandatory) Add your release notes txt with the file name as the version number you mentioned in the `gradle.properties` (Example: 2.1.2.txt)
+1. `marketplace/release-notes`: (mandatory) Add your release notes txt with the file name as the version number you mentioned in the `gradle.properties` (Example: 2.1.2.txt).
+Ensure that the version in `gradle.properties` matches the version in the model (the `_Version <version>` folder)
 2. `marketplace/decription.html`: (optional) Update the description of the module
 3. `marketplace/documentation.html`: (optional) Update the documentation of the module
 
