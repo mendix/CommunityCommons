@@ -26,8 +26,11 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class ORM {
+
+	private static final Set<String> SYSTEM_MEMBERS = Set.of("__UUID__", "createdDate", "changedDate", "owner", "changedBy", "System.owner", "System.changedBy");
 
 	public static Long getGUID(IMendixObject item) {
 		return item.getId().toLong();
@@ -356,6 +359,11 @@ public class ORM {
 	}
 
 	public static void copyAttributes(IContext context, IMendixObject source, IMendixObject target) {
+		copyAttributes(context, source, target, false);
+	}
+
+	/** When skipSystemMembers is true, createdDate, changedDate and __UUID__ are not copied. Null is treated as false. */
+	public static void copyAttributes(IContext context, IMendixObject source, IMendixObject target, Boolean skipSystemMembers) {
 		if (source == null) {
 			throw new IllegalStateException("source is null");
 		}
@@ -368,6 +376,9 @@ public class ORM {
 				continue;
 			}
 			if (e.isVirtual() || e.getType() == PrimitiveType.AutoNumber) {
+				continue;
+			}
+			if (Boolean.TRUE.equals(skipSystemMembers) && SYSTEM_MEMBERS.contains(e.getName())) {
 				continue;
 			}
 			if ("__UUID__".equals(e.getName()) && (isFileDocument(source) || isFileDocument(target))) {

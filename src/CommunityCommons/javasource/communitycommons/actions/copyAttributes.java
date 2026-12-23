@@ -17,29 +17,34 @@ import com.mendix.systemwideinterfaces.core.UserAction;
 /**
  * Copies all common primitive attributes from source to target, which are not necessarily of the same type. This is useful to, for example, translate database object into view objects.
  * 
- * Note that no automatic type conversion is done. 
+ * - skipSystemMembers (optional): when true, the system members createdDate and changedDate, and __UUID__, are not copied. The target keeps its own createdDate, and changedDate is set when the target is committed. When false or empty, they are copied.
+ * 
+ * Owner and changedBy are never copied (they are associations). Note that no automatic type conversion is done. The target is not committed.
  */
 public class copyAttributes extends UserAction<java.lang.Boolean>
 {
 	private final IMendixObject source;
 	private final IMendixObject target;
+	private final java.lang.Boolean skipSystemMembers;
 
 	public copyAttributes(
 		IContext context,
 		IMendixObject _source,
-		IMendixObject _target
+		IMendixObject _target,
+		java.lang.Boolean _skipSystemMembers
 	)
 	{
 		super(context);
 		this.source = _source;
 		this.target = _target;
+		this.skipSystemMembers = _skipSystemMembers;
 	}
 
 	@java.lang.Override
 	public java.lang.Boolean executeAction() throws Exception
 	{
 		// BEGIN USER CODE
-		ORM.copyAttributes(getContext(), source, target);
+		ORM.copyAttributes(getContext(), source, target, skipSystemMembers);
 		return true;
 		// END USER CODE
 	}
