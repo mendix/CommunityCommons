@@ -19,34 +19,38 @@ import com.mendix.systemwideinterfaces.core.UserAction;
  * 
  * - Source: the original object to copy
  * - Target: the object to copy it into (should be of the same type, or a specialization)
- * - includeAssociations: whether to clone associations. 
+ * - withAssociations: whether to clone associations.
+ * - skipSystemMembers (optional): when true, the system members createdDate, changedDate, owner and changedBy, and __UUID__, are not copied. The target keeps its own values. When false or empty, they are copied (owner and changedBy only when withAssociations is true).
  * 
- * If associated objects need to be cloned as well, use deepClone, this function only copies the references, not the reffered objects. Target is not committed automatically.
+ * If associated objects need to be cloned as well, use deepClone, this function only copies the references, not the referred objects. Target is not committed automatically.
  */
 public class Clone extends UserAction<java.lang.Boolean>
 {
 	private final IMendixObject source;
 	private final IMendixObject target;
 	private final java.lang.Boolean withAssociations;
+	private final java.lang.Boolean skipSystemMembers;
 
 	public Clone(
 		IContext context,
 		IMendixObject _source,
 		IMendixObject _target,
-		java.lang.Boolean _withAssociations
+		java.lang.Boolean _withAssociations,
+		java.lang.Boolean _skipSystemMembers
 	)
 	{
 		super(context);
 		this.source = _source;
 		this.target = _target;
 		this.withAssociations = _withAssociations;
+		this.skipSystemMembers = _skipSystemMembers;
 	}
 
 	@java.lang.Override
 	public java.lang.Boolean executeAction() throws Exception
 	{
 		// BEGIN USER CODE
-		return ORM.cloneObject(this.getContext(), source, target, withAssociations);
+		return ORM.cloneObject(this.getContext(), source, target, withAssociations, false, skipSystemMembers);
 		// END USER CODE
 	}
 

@@ -284,6 +284,12 @@ public class ORM {
 
 	public static Boolean cloneObject(IContext c, IMendixObject source,
 		IMendixObject target, Boolean withAssociations, Boolean skipIsBoth) {
+		return cloneObject(c, source, target, withAssociations, skipIsBoth, false);
+	}
+
+	/** When skipSystemMembers is true, createdDate, changedDate, __UUID__, owner and changedBy are not copied. Null is treated as false. */
+	public static Boolean cloneObject(IContext c, IMendixObject source,
+		IMendixObject target, Boolean withAssociations, Boolean skipIsBoth, Boolean skipSystemMembers) {
 		Map<String, ? extends IMendixObjectMember<?>> members = source.getMembers(c);
 
 		for (var entry : members.entrySet()) {
@@ -292,6 +298,9 @@ public class ORM {
 				continue;
 			}
 			if (m instanceof MendixAutoNumber) {
+				continue;
+			}
+			if (Boolean.TRUE.equals(skipSystemMembers) && SYSTEM_MEMBERS.contains(entry.getKey())) {
 				continue;
 			}
 			if ("__UUID__".equals(m.getName()) && (isFileDocument(source) || isFileDocument(target))) {

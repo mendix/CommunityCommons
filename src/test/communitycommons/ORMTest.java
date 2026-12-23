@@ -159,6 +159,41 @@ public class ORMTest {
 		assertEquals("target is null", targetNull.getMessage());
 	}
 
+	// cloneObject with skipSystemMembers
+
+	@Test
+	public void cloneObjectSkipsSystemMembersWhenTrue() {
+		var source = fakeObject(false, "Name", "createdDate", "changedDate", "__UUID__", "System.owner", "System.changedBy", "Other");
+		var target = fakeObject(false);
+
+		assertTrue(ORM.cloneObject(null, source, target, true, false, true));
+
+		assertEquals(Map.of("Name", "Name-value", "Other", "Other-value"), valuesOf(target));
+	}
+
+	/** Existing microflow calls do not fill in the optional parameter, so null must keep the old behaviour. */
+	@Test
+	public void cloneObjectCopiesSystemMembersWhenFalseOrEmpty() {
+		for (Boolean skipSystemMembers : new Boolean[] { false, null }) {
+			var source = fakeObject(false, "Name", "createdDate", "changedDate", "__UUID__", "System.owner", "System.changedBy");
+			var target = fakeObject(false);
+
+			assertTrue(ORM.cloneObject(null, source, target, true, false, skipSystemMembers));
+
+			assertEquals(List.of("Name", "createdDate", "changedDate", "__UUID__", "System.owner", "System.changedBy"), namesSetOn(target));
+		}
+	}
+
+	@Test
+	public void cloneObjectSkipsUuidForFileDocuments() {
+		var source = fakeObject(true, "Name", "createdDate", "__UUID__");
+		var target = fakeObject(true);
+
+		ORM.cloneObject(null, source, target, true);
+
+		assertEquals(List.of("Name", "createdDate"), namesSetOn(target));
+	}
+
 	// cloneObject: existing behaviour must not change
 
 	@Test
