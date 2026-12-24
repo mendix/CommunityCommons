@@ -1,0 +1,2 @@
+- We added an optional skipSystemMembers parameter to the copyAttributes Java action. When it is true, the system members createdDate and changedDate are not copied. Existing calls do not need to be changed and keep working as before. (Ticket 282040, GitHub issue 150)
+- We added the same optional skipSystemMembers parameter to the Clone Java action. When it is true, owner and changedBy are not copied either.
