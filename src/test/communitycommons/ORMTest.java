@@ -4,13 +4,21 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-import java.lang.reflect.Proxy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 
 import com.mendix.systemwideinterfaces.core.IMendixObject;
 import com.mendix.systemwideinterfaces.core.IMendixObjectMember;
@@ -38,7 +46,7 @@ public class ORMTest {
 
 	/** __UUID__ is not a system member. A customer entity can have its own attribute with that name. Only FileDocument skips it. */
 	@Test
-	public void copyAttributesSkipSystemMembersStillCopiesUuidOfOtherEntities() {
+	public void copyAttributesSkipSystemMembersCopiesUuidOfOtherEntities() {
 		var source = fakeObject(false, "Name", "__UUID__");
 		var target = fakeObject(false, "Name", "__UUID__");
 
@@ -48,7 +56,7 @@ public class ORMTest {
 	}
 
 	@Test
-	public void copyAttributesSkipSystemMembersStillSkipsUuidForFileDocuments() {
+	public void copyAttributesSkipSystemMembersSkipsUuidForFileDocuments() {
 		var source = fakeObject(true, "Name", "__UUID__");
 		var target = fakeObject(true, "Name", "__UUID__");
 
@@ -194,7 +202,7 @@ public class ORMTest {
 
 	/** __UUID__ is not a system member. A customer entity can have its own attribute with that name. Only FileDocument skips it. */
 	@Test
-	public void cloneObjectSkipSystemMembersStillCopiesUuidOfOtherEntities() {
+	public void cloneObjectSkipSystemMembersCopiesUuidOfOtherEntities() {
 		var source = fakeObject(false, "Name", "__UUID__");
 		var target = fakeObject(false);
 
@@ -204,7 +212,7 @@ public class ORMTest {
 	}
 
 	@Test
-	public void cloneObjectSkipSystemMembersStillSkipsUuidForFileDocuments() {
+	public void cloneObjectSkipSystemMembersSkipsUuidForFileDocuments() {
 		var source = fakeObject(true, "Name", "__UUID__");
 		var target = fakeObject(true);
 
@@ -248,65 +256,40 @@ public class ORMTest {
 		assertEquals(List.of("Name", "createdDate", "changedDate", "__UUID__", "System.owner", "System.changedBy"), namesSetOn(target));
 	}
 
-	// fakes
+	// mocks
 
-	/** Value of a member is "<name>-value" on the source side. Setting a value on an object records it. */
+	/** The value of a member is "<name>-value" on the source side. Values set on an object are read back with valuesOf. */
 	private static IMendixObject fakeObject(boolean fileDocument, String... memberNames) {
-		var values = new LinkedHashMap<String, Object>();
-		var sourceValues = new LinkedHashMap<String, Object>();
+		var meta = mock(IMetaObject.class);
+		when(meta.isFileDocument()).thenReturn(fileDocument);
+		List<IMetaPrimitive> primitives = new ArrayList<>();
+		Map<String, IMendixObjectMember<?>> members = new LinkedHashMap<>();
 		for (String name : memberNames) {
-			sourceValues.put(name, name + "-value");
+			primitives.add(fakePrimitive(name));
+			members.put(name, fakeMember(name, name + "-value"));
 		}
+		doReturn(primitives).when(meta).getMetaPrimitives();
 
-		IMetaObject meta = (IMetaObject) Proxy.newProxyInstance(
-				ORMTest.class.getClassLoader(), new Class<?>[] { IMetaObject.class }, (proxy, method, args) -> {
-					switch (method.getName()) {
-					case "isFileDocument":
-						return fileDocument;
-					case "getMetaPrimitives":
-						List<IMetaPrimitive> primitives = new ArrayList<>();
-						for (String name : memberNames) {
-							primitives.add(fakePrimitive(name));
-						}
-						return primitives;
-					default:
-						return defaultFor(proxy, method.getName(), args);
-					}
-				});
-
-		return (IMendixObject) Proxy.newProxyInstance(
-				ORMTest.class.getClassLoader(), new Class<?>[] { IMendixObject.class, ValueHolder.class }, (proxy, method, args) -> {
-					switch (method.getName()) {
-					case "getMetaObject":
-						return meta;
-					case "hasMember":
-						return sourceValues.containsKey(args[0]);
-					case "getValue":
-						return sourceValues.get(args[1]);
-					case "setValue":
-						values.put((String) args[1], args[2]);
-						return null;
-					case "getMembers":
-						Map<String, IMendixObjectMember<?>> members = new LinkedHashMap<>();
-						for (String name : memberNames) {
-							members.put(name, fakeMember(name, sourceValues.get(name)));
-						}
-						return members;
-					case "values":
-						return values;
-					default:
-						return defaultFor(proxy, method.getName(), args);
-					}
-				});
-	}
-
-	/** Marker interface so the test can read back the recorded values from the proxy. */
-	public interface ValueHolder {
-		Map<String, Object> values();
+		var object = mock(IMendixObject.class);
+		when(object.getMetaObject()).thenReturn(meta);
+		when(object.hasMember(anyString())).thenAnswer(call -> members.containsKey(call.getArgument(0)));
+		when(object.getValue(any(), anyString())).thenAnswer(call -> {
+			var member = members.get(call.<String>getArgument(1));
+			return member == null ? null : member.getValue(null);
+		});
+		doReturn(members).when(object).getMembers(any());
+		return object;
 	}
 
 	private static Map<String, Object> valuesOf(IMendixObject object) {
-		return ((ValueHolder) object).values();
+		var names = ArgumentCaptor.forClass(String.class);
+		var values = ArgumentCaptor.forClass(Object.class);
+		verify(object, atLeast(0)).setValue(any(), names.capture(), values.capture());
+		var result = new LinkedHashMap<String, Object>();
+		for (int i = 0; i < names.getAllValues().size(); i++) {
+			result.put(names.getAllValues().get(i), values.getAllValues().get(i));
+		}
+		return result;
 	}
 
 	private static List<String> namesSetOn(IMendixObject object) {
@@ -314,48 +297,19 @@ public class ORMTest {
 	}
 
 	private static IMetaPrimitive fakePrimitive(String name) {
-		return (IMetaPrimitive) Proxy.newProxyInstance(
-				ORMTest.class.getClassLoader(), new Class<?>[] { IMetaPrimitive.class }, (proxy, method, args) -> {
-					switch (method.getName()) {
-					case "getName":
-						return name;
-					case "isVirtual":
-						return VIRTUAL.equals(name);
-					case "getType":
-						return AUTO_NUMBER.equals(name) ? PrimitiveType.AutoNumber : PrimitiveType.String;
-					default:
-						return defaultFor(proxy, method.getName(), args);
-					}
-				});
+		var primitive = mock(IMetaPrimitive.class);
+		when(primitive.getName()).thenReturn(name);
+		when(primitive.isVirtual()).thenReturn(VIRTUAL.equals(name));
+		when(primitive.getType()).thenReturn(AUTO_NUMBER.equals(name) ? PrimitiveType.AutoNumber : PrimitiveType.String);
+		return primitive;
 	}
 
 	@SuppressWarnings("unchecked")
 	private static IMendixObjectMember<Object> fakeMember(String name, Object value) {
-		return (IMendixObjectMember<Object>) Proxy.newProxyInstance(
-				ORMTest.class.getClassLoader(), new Class<?>[] { IMendixObjectMember.class }, (proxy, method, args) -> {
-					switch (method.getName()) {
-					case "getName":
-						return name;
-					case "isVirtual":
-						return false;
-					case "getValue":
-						return value;
-					default:
-						return defaultFor(proxy, method.getName(), args);
-					}
-				});
-	}
-
-	private static Object defaultFor(Object proxy, String methodName, Object[] args) {
-		switch (methodName) {
-		case "toString":
-			return "fake";
-		case "hashCode":
-			return System.identityHashCode(proxy);
-		case "equals":
-			return proxy == args[0];
-		default:
-			throw new UnsupportedOperationException(methodName);
-		}
+		var member = mock(IMendixObjectMember.class);
+		when(member.getName()).thenReturn(name);
+		when(member.isVirtual()).thenReturn(false);
+		when(member.getValue(any())).thenReturn(value);
+		return member;
 	}
 }
