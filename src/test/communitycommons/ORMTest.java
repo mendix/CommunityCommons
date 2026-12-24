@@ -28,12 +28,33 @@ public class ORMTest {
 
 	@Test
 	public void copyAttributesSkipsSystemMembersWhenTrue() {
-		var source = fakeObject(false, "Name", "createdDate", "changedDate", "__UUID__", "Other");
-		var target = fakeObject(false, "Name", "createdDate", "changedDate", "__UUID__", "Other");
+		var source = fakeObject(false, "Name", "createdDate", "changedDate", "Other");
+		var target = fakeObject(false, "Name", "createdDate", "changedDate", "Other");
 
 		ORM.copyAttributes(null, source, target, true);
 
 		assertEquals(Map.of("Name", "Name-value", "Other", "Other-value"), valuesOf(target));
+	}
+
+	/** __UUID__ is not a system member. A customer entity can have its own attribute with that name. Only FileDocument skips it. */
+	@Test
+	public void copyAttributesSkipSystemMembersStillCopiesUuidOfOtherEntities() {
+		var source = fakeObject(false, "Name", "__UUID__");
+		var target = fakeObject(false, "Name", "__UUID__");
+
+		ORM.copyAttributes(null, source, target, true);
+
+		assertEquals(List.of("Name", "__UUID__"), namesSetOn(target));
+	}
+
+	@Test
+	public void copyAttributesSkipSystemMembersStillSkipsUuidForFileDocuments() {
+		var source = fakeObject(true, "Name", "__UUID__");
+		var target = fakeObject(true, "Name", "__UUID__");
+
+		ORM.copyAttributes(null, source, target, true);
+
+		assertEquals(List.of("Name"), namesSetOn(target));
 	}
 
 	@Test
@@ -163,12 +184,33 @@ public class ORMTest {
 
 	@Test
 	public void cloneObjectSkipsSystemMembersWhenTrue() {
-		var source = fakeObject(false, "Name", "createdDate", "changedDate", "__UUID__", "System.owner", "System.changedBy", "Other");
+		var source = fakeObject(false, "Name", "createdDate", "changedDate", "System.owner", "System.changedBy", "Other");
 		var target = fakeObject(false);
 
 		assertTrue(ORM.cloneObject(null, source, target, true, false, true));
 
 		assertEquals(Map.of("Name", "Name-value", "Other", "Other-value"), valuesOf(target));
+	}
+
+	/** __UUID__ is not a system member. A customer entity can have its own attribute with that name. Only FileDocument skips it. */
+	@Test
+	public void cloneObjectSkipSystemMembersStillCopiesUuidOfOtherEntities() {
+		var source = fakeObject(false, "Name", "__UUID__");
+		var target = fakeObject(false);
+
+		assertTrue(ORM.cloneObject(null, source, target, true, false, true));
+
+		assertEquals(List.of("Name", "__UUID__"), namesSetOn(target));
+	}
+
+	@Test
+	public void cloneObjectSkipSystemMembersStillSkipsUuidForFileDocuments() {
+		var source = fakeObject(true, "Name", "__UUID__");
+		var target = fakeObject(true);
+
+		assertTrue(ORM.cloneObject(null, source, target, true, false, true));
+
+		assertEquals(List.of("Name"), namesSetOn(target));
 	}
 
 	/** Existing microflow calls do not fill in the optional parameter, so null must keep the old behaviour. */

@@ -20,7 +20,7 @@ import com.mendix.systemwideinterfaces.core.UserAction;
  * - Source: the original object to copy
  * - Target: the object to copy it into (should be of the same type, or a specialization)
  * - withAssociations: whether to clone associations.
- * - skipSystemMembers (optional): when true, the system members createdDate, changedDate, owner and changedBy, and __UUID__, are not copied. The target keeps its own values. When false or empty, they are copied (owner and changedBy only when withAssociations is true).
+ * - skipSystemMembers (optional): when true, the system members createdDate, changedDate, owner and changedBy are not copied. The target keeps its own values. When false or empty, they are copied (owner and changedBy only when withAssociations is true).
  * 
  * If associated objects need to be cloned as well, use deepClone, this function only copies the references, not the referred objects. Target is not committed automatically.
  */

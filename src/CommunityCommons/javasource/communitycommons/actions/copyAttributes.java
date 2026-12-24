@@ -17,7 +17,7 @@ import com.mendix.systemwideinterfaces.core.UserAction;
 /**
  * Copies all common primitive attributes from source to target, which are not necessarily of the same type. This is useful to, for example, translate database object into view objects.
  * 
- * - skipSystemMembers (optional): when true, the system members createdDate and changedDate, and __UUID__, are not copied. The target keeps its own createdDate, and changedDate is set when the target is committed. When false or empty, they are copied.
+ * - skipSystemMembers (optional): when true, the system members createdDate and changedDate are not copied. The target keeps its own createdDate, and changedDate is set when the target is committed. When false or empty, they are copied.
  * 
  * Owner and changedBy are never copied (they are associations). Note that no automatic type conversion is done. The target is not committed.
  */
