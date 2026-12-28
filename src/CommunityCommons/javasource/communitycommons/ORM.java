@@ -26,8 +26,11 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class ORM {
+
+	private static final Set<String> SYSTEM_MEMBERS = Set.of("createdDate", "changedDate", "owner", "changedBy", "System.owner", "System.changedBy");
 
 	public static Long getGUID(IMendixObject item) {
 		return item.getId().toLong();
@@ -281,6 +284,12 @@ public class ORM {
 
 	public static Boolean cloneObject(IContext c, IMendixObject source,
 		IMendixObject target, Boolean withAssociations, Boolean skipIsBoth) {
+		return cloneObject(c, source, target, withAssociations, skipIsBoth, false);
+	}
+
+	/** When skipSystemMembers is true, createdDate, changedDate, owner and changedBy are not copied. Null is treated as false. */
+	public static Boolean cloneObject(IContext c, IMendixObject source,
+		IMendixObject target, Boolean withAssociations, Boolean skipIsBoth, Boolean skipSystemMembers) {
 		Map<String, ? extends IMendixObjectMember<?>> members = source.getMembers(c);
 
 		for (var entry : members.entrySet()) {
@@ -289,6 +298,9 @@ public class ORM {
 				continue;
 			}
 			if (m instanceof MendixAutoNumber) {
+				continue;
+			}
+			if (Boolean.TRUE.equals(skipSystemMembers) && SYSTEM_MEMBERS.contains(entry.getKey())) {
 				continue;
 			}
 			if ("__UUID__".equals(m.getName()) && (isFileDocument(source) || isFileDocument(target))) {
@@ -356,6 +368,11 @@ public class ORM {
 	}
 
 	public static void copyAttributes(IContext context, IMendixObject source, IMendixObject target) {
+		copyAttributes(context, source, target, false);
+	}
+
+	/** When skipSystemMembers is true, createdDate and changedDate are not copied. Null is treated as false. */
+	public static void copyAttributes(IContext context, IMendixObject source, IMendixObject target, Boolean skipSystemMembers) {
 		if (source == null) {
 			throw new IllegalStateException("source is null");
 		}
@@ -368,6 +385,9 @@ public class ORM {
 				continue;
 			}
 			if (e.isVirtual() || e.getType() == PrimitiveType.AutoNumber) {
+				continue;
+			}
+			if (Boolean.TRUE.equals(skipSystemMembers) && SYSTEM_MEMBERS.contains(e.getName())) {
 				continue;
 			}
 			if ("__UUID__".equals(e.getName()) && (isFileDocument(source) || isFileDocument(target))) {

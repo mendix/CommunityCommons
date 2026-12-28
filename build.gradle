@@ -53,7 +53,8 @@ dependencies {
             [group: 'junit', name: 'junit', version: '4.13.1'],
             [group: 'org.apache.httpcomponents.core5', name: 'httpcore5', version: '5.0.3'],
             [group: 'org.apache.httpcomponents.client5', name: 'httpclient5', version: '5.0.3'],
-            [group: 'org.hamcrest', name: 'hamcrest', version: '2.2']
+            [group: 'org.hamcrest', name: 'hamcrest', version: '2.2'],
+            [group: 'org.mockito', name: 'mockito-core', version: '5.25.0']
     )
 
     testImplementation fileTree(vendorLibDir) { include '*.jar' }
