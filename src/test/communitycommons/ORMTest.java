@@ -72,7 +72,8 @@ public class ORMTest {
 
 		ORM.copyAttributes(null, source, target, true);
 
-		assertEquals(List.of("Name"), namesSetOn(target));
+    // Unqualified "owner" and "changedBy" should be preserved
+		assertEquals(List.of("Name", "owner", "changedBy"), namesSetOn(target));
 	}
 
 	@Test

@@ -30,7 +30,7 @@ import java.util.Set;
 
 public class ORM {
 
-	private static final Set<String> SYSTEM_MEMBERS = Set.of("createdDate", "changedDate", "owner", "changedBy", "System.owner", "System.changedBy");
+	private static final Set<String> SYSTEM_MEMBERS = Set.of("createdDate", "changedDate", "System.owner", "System.changedBy");
 
 	public static Long getGUID(IMendixObject item) {
 		return item.getId().toLong();
